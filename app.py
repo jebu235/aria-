@@ -25,6 +25,28 @@ def fetch_languages():
         print(f"Error fetching languages: {e}")
         return []
 
+def search_stackoverflow(error_message):
+    try:
+        query = urllib.parse.quote(error_message)
+        url = f"https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q={query}&site=stackoverflow"
+        import gzip
+        req = urllib.request.Request(url)
+        req.add_header('Accept-Encoding', 'gzip')
+        with urllib.request.urlopen(req) as response:
+            if response.status == 200:
+                raw_data = response.read()
+                if response.info().get('Content-Encoding') == 'gzip':
+                    raw_data = gzip.decompress(raw_data)
+                data = json.loads(raw_data.decode('utf-8'))
+                if data.get('items'):
+                    top_item = data['items'][0]
+                    return f"Title: {top_item.get('title')}\nLink: {top_item.get('link')}"
+                else:
+                    return "No relevant StackOverflow results found."
+            return f"Error searching StackOverflow: HTTP {response.status}"
+    except Exception as e:
+        return f"Error searching StackOverflow: {e}"
+
 def execute_code(language_with_version, code):
     try:
         # Parse language and version
@@ -101,7 +123,12 @@ class PolyglotIDE:
             self.language_cb.current(0)
 
         self.run_btn = tk.Button(top_frame, text="Run Code", command=self.run_code, bg="green", fg="white")
-        self.run_btn.pack(side=tk.RIGHT)
+        self.run_btn.pack(side=tk.RIGHT, padx=(5, 0))
+
+        self.help_btn = tk.Button(top_frame, text="Help Me Fix This", command=self.get_help, bg="orange", fg="black", state=tk.DISABLED)
+        self.help_btn.pack(side=tk.RIGHT, padx=(0, 5))
+
+        self.last_error_text = ""
 
         # PanedWindow to hold code editor and output side-by-side or top-bottom
         paned = tk.PanedWindow(root, orient=tk.VERTICAL)
@@ -154,7 +181,29 @@ class PolyglotIDE:
         self.output_text.insert(tk.END, output)
         self.output_text.config(state=tk.DISABLED)
 
+        if "Exited with code" in output or "Error" in output:
+            lines = [line.strip() for line in output.split('\n') if line.strip()]
+            self.last_error_text = lines[-1] if lines else "Unknown Error"
+            self.help_btn.config(state=tk.NORMAL)
+        else:
+            self.last_error_text = ""
+            self.help_btn.config(state=tk.DISABLED)
+
         self.run_btn.config(state=tk.NORMAL, text="Run Code")
+
+    def get_help(self):
+        if not self.last_error_text:
+            messagebox.showinfo("Help", "No error detected to search for.")
+            return
+
+        self.help_btn.config(state=tk.DISABLED, text="Searching...")
+        self.root.update_idletasks()
+
+        help_result = search_stackoverflow(self.last_error_text)
+
+        messagebox.showinfo("StackOverflow Suggestion", f"Error searched: {self.last_error_text}\n\n{help_result}")
+
+        self.help_btn.config(state=tk.NORMAL, text="Help Me Fix This")
 
 def main():
     parser = argparse.ArgumentParser(description="Polyglot IDE")
