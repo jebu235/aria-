@@ -1,0 +1,41 @@
+---
+title: "Building a Hospital Management System in Java: Architecture Overview"
+date: "2023-10-01"
+category: "Java"
+description: "A comprehensive guide to designing the architecture of a Hospital Management System using Java."
+---
+
+# Building a Hospital Management System in Java
+
+In this tutorial, we will explore the architecture of a Hospital Management System (HMS) built with Java. We'll cover the core components and provide a sample code snippet to get you started.
+
+## System Architecture
+
+The architecture consists of several layers:
+- **Presentation Layer**: UI components using JavaFX or JSP.
+- **Business Logic Layer**: Core services handling operations like patient registration, appointment scheduling, etc.
+- **Data Access Layer**: Repositories for interacting with the database.
+
+## Sample Code
+
+Here is a basic example of a Patient entity in Java:
+
+```java
+public class Patient {
+    private String id;
+    private String name;
+    private int age;
+
+    public Patient(String id, String name, int age) {
+        this.id = id;
+        this.name = name;
+        this.age = age;
+    }
+
+    public String getName() {
+        return name;
+    }
+}
+```
+
+This entity class encapsulates the basic information of a patient.
